@@ -1,0 +1,13 @@
+version: 2
+updates:
+  # Security fixes only, as ONE pull request per month-or-alert instead of one per package.
+  # open-pull-requests-limit: 0 turns routine version bumps off; security updates still come.
+  - package-ecosystem: npm
+    directory: /app
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 0
+    groups:
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
