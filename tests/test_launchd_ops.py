@@ -107,6 +107,41 @@ def test_the_wrapper_sources_the_env_file_and_runs_the_weekly_pipeline_from_the_
     assert SECRET not in log
 
 
+FAKE_WITH_KEYS = """#!/bin/bash
+echo "with-keys $1 $2 $3"
+[ -z "${FAKE_KEYS_EXIT:-}" ] || exit "$FAKE_KEYS_EXIT"
+shift 3
+OPEN_MARIN_HEARTBEAT_URL=resolved exec "$@"
+"""
+
+
+def _pointers(wrapper_env: dict[str, str], tmp_path: Path) -> dict[str, str]:
+    Path(wrapper_env["OPEN_MARIN_ENV_FILE"]).write_text(
+        "OPEN_MARIN_HEARTBEAT_URL=op://open-marin/open-marin-heartbeat-url/credential\n")
+    return {**wrapper_env, "OPEN_MARIN_WITH_KEYS": str(_executable(tmp_path / "with-keys", FAKE_WITH_KEYS))}
+
+
+def test_an_env_file_of_1password_pointers_is_resolved_by_with_keys(wrapper_env, tmp_path):
+    code, log = _wrap({**_pointers(wrapper_env, tmp_path), "FAKE_EXIT": "3"})
+
+    assert f"with-keys --env-file {wrapper_env['OPEN_MARIN_ENV_FILE']} --" in log
+    assert "args=scripts/refresh_weekly.py weekly" in log and "heartbeat=set" in log
+    assert code == 3  # still the run's own exit code
+
+
+def test_the_run_does_not_start_when_1password_cannot_supply_the_keys(wrapper_env, tmp_path):
+    code, log = _wrap({**_pointers(wrapper_env, tmp_path), "FAKE_KEYS_EXIT": "1"})
+
+    assert code == 1 and "args=" not in log  # no heartbeat either, so Healthchecks.io raises it
+
+
+def test_an_env_file_of_plain_values_never_calls_with_keys(wrapper_env, tmp_path):
+    env = {**wrapper_env, "OPEN_MARIN_WITH_KEYS": str(_executable(tmp_path / "with-keys", FAKE_WITH_KEYS))}
+    code, log = _wrap(env)
+
+    assert code == 0 and "with-keys --env-file" not in log
+
+
 def test_the_wrapper_sets_the_tracked_path_so_homebrew_tools_resolve_under_launchd(wrapper_env):
     code, log = _wrap(wrapper_env)  # launchd's PATH: /usr/bin:/bin:/usr/sbin:/sbin, no Homebrew
 

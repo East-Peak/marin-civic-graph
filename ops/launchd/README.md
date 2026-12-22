@@ -33,7 +33,7 @@ not load while an earlier run is `load_failed`. The manual subcommands stay, for
 |---|---|
 | `cc.eastpeak.openmarin-refresh-weekly.plist` | The job. No `KeepAlive`, no `RunAtLoad`, no secrets. |
 | `run-weekly.sh` | What launchd runs: rotates logs, sources `weekly.env`, runs `weekly`, returns its exit code. |
-| `weekly.env` | Operator-local and gitignored. It holds `OPEN_MARIN_HEARTBEAT_URL`, `OPEN_MARIN_EXPORT_DUE_URL`, `COURTLISTENER_API_TOKEN` and `NEO4J_USER`/`NEO4J_PASSWORD`/`NEO4J_DATABASE`. Copy it from `weekly.env.example`, then `chmod 600`. |
+| `weekly.env` | Operator-local and gitignored. It holds `OPEN_MARIN_HEARTBEAT_URL`, `OPEN_MARIN_EXPORT_DUE_URL`, `COURTLISTENER_API_TOKEN` and `NEO4J_USER`/`NEO4J_PASSWORD`/`NEO4J_DATABASE`. Copy it from `weekly.env.example`, then `chmod 600`. Values may be 1Password pointers (`op://open-marin/...`), which `run-weekly.sh` resolves with the workspace's `scripts/with-keys`. |
 | `install.sh` | Verifies, lints, copies to `~/Library/LaunchAgents/`, bootstraps. `--uninstall` reverses it. |
 
 **Heartbeat.** `weekly` pings `OPEN_MARIN_HEARTBEAT_URL`, the Healthchecks.io check **"Open Marin weekly

@@ -21,6 +21,7 @@ repo="$(cd "$here/../.." && pwd)"
 env_file="${OPEN_MARIN_ENV_FILE:-$here/weekly.env}"
 log_dir="${OPEN_MARIN_LOG_DIR:-$repo/data/ingest-runs/launchd}"
 python="${OPEN_MARIN_PYTHON:-$repo/.venv/bin/python}"
+with_keys="${OPEN_MARIN_WITH_KEYS:-$HOME/.openclaw/workspace/scripts/with-keys}"
 max_bytes="${OPEN_MARIN_LOG_MAX_BYTES:-5242880}"
 keep=3  # log.1 .. log.3; the oldest falls off
 
@@ -33,6 +34,7 @@ rotate() {  # <log>: once it reaches max_bytes, shift log -> log.1 -> ... -> log
   mv -f "$log" "$log.1"
 }
 
+run=()  # what the pipeline runs under: with-keys when the env file holds 1Password pointers
 mkdir -p "$log_dir"
 for log in "$log_dir"/*.log; do rotate "$log"; done
 exec >>"$log_dir/weekly.log" 2>&1
@@ -53,10 +55,11 @@ else
   # shellcheck disable=SC1090
   . "$env_file"
   set +a
+  if grep -q '=op://' "$env_file"; then run=("$with_keys" --env-file "$env_file" --); fi
 fi
 
 cd "$repo" || exit 1
-"$python" scripts/refresh_weekly.py weekly
+${run[@]+"${run[@]}"} "$python" scripts/refresh_weekly.py weekly
 status=$?
 echo "=== $(date -u +%Y-%m-%dT%H:%M:%SZ) weekly run exited $status"
 exit "$status"
